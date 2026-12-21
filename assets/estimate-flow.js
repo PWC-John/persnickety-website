@@ -199,11 +199,11 @@
     return '';
   }
   function scrollToCard(){
-    // iPhone: close the keyboard first, then scroll once now and again after the keyboard has finished closing.
+    // iPhone: close the keyboard, then jump (not smooth: the page sets scroll-behavior:smooth, which Safari
+    // cancels while the keyboard is closing) so the card's top sits just under the header. Re-check as the keyboard settles.
     try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
-    function place(smooth){var el=root||document.getElementById('estimate-request');if(!el)return;var hdr=document.querySelector('header');var off=(hdr&&/fixed|sticky/.test(getComputedStyle(hdr).position)?hdr.getBoundingClientRect().height:0)+12;var t=el.getBoundingClientRect().top;if(t<off-2||t>window.innerHeight*0.5){window.scrollTo({top:Math.max(0,t+window.pageYOffset-off),behavior:smooth?'smooth':'auto'});}}
-    requestAnimationFrame(function(){place(true);});
-    setTimeout(function(){place(false);},450);
+    function place(){var el=root||document.getElementById('estimate-request');if(!el)return;var hdr=document.querySelector('header');var off=(hdr&&/fixed|sticky/.test(getComputedStyle(hdr).position)?hdr.getBoundingClientRect().height:0)+12;var t=el.getBoundingClientRect().top;if(t<off-2||t>window.innerHeight*0.5){var de=document.documentElement,prev=de.style.scrollBehavior;de.style.scrollBehavior='auto';window.scrollTo(0,Math.max(0,t+window.pageYOffset-off));de.style.scrollBehavior=prev;}}
+    requestAnimationFrame(place);setTimeout(place,350);setTimeout(place,800);
   }
   function go(step){state.step=step;state.error='';render();saveDraft();track('estimate_step',{step_name:STEPS[step]||'done',step_number:step+1});scrollToCard();}
 
