@@ -36,9 +36,9 @@
   }
 
   function loadEstimateIntake(){
-    if(!isFreeEstimate||document.querySelector('script[src*="estimate-intake.js"]')) return;
+    if(!isFreeEstimate||document.querySelector('script[src*="estimate-flow.js"]')) return;
     var script=document.createElement('script');
-    script.src='/assets/estimate-intake.js?v='+assetVersion;
+    script.src='/assets/estimate-flow.js?v='+assetVersion;
     script.defer=true;
     document.head.appendChild(script);
   }
