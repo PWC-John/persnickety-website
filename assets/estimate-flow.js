@@ -198,7 +198,8 @@
     if(state.step===1&&!state.services.length) return 'Pick at least one service.';
     return '';
   }
-  function go(step){state.step=step;state.error='';render();saveDraft();track('estimate_step',{step_name:STEPS[step]||'done',step_number:step+1});var top=document.getElementById('estimate-request');if(top&&top.getBoundingClientRect().top<0) top.scrollIntoView({behavior:'smooth'});}
+  function scrollToCard(){requestAnimationFrame(function(){var el=root||document.getElementById('estimate-request');if(!el)return;var hdr=document.querySelector('header');var off=(hdr&&getComputedStyle(hdr).position.match(/fixed|sticky/)?hdr.getBoundingClientRect().height:0)+12;var t=el.getBoundingClientRect().top;if(t<off||t>window.innerHeight*0.5){window.scrollTo({top:Math.max(0,t+window.pageYOffset-off),behavior:'smooth'});}});}
+  function go(step){state.step=step;state.error='';render();saveDraft();track('estimate_step',{step_name:STEPS[step]||'done',step_number:step+1});scrollToCard();}
 
   /* ---------- address search (server-side Google key) ---------- */
   function places(body){return fetch(API+'/places',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({session:acSession},body))}).then(function(r){return r.json();});}
@@ -267,8 +268,8 @@
       state.token=res.j.token||null;clearDraft();
       track('estimate_request_submit',{page_location:window.location.href,estimate_context:'free_estimate_page',contact_method:'web_form',photo_count:state.photos.length,services:state.services.join(','),utm_source:payload.utm_source,utm_campaign:payload.utm_campaign,test:isTest});
       state.step=4;
-      if(state.token&&state.photos.length){render();return uploadAll('estimate_page').then(function(){state.busy=false;render();track('estimate_photos_uploaded',{count:state.photos.length-state.failed});});}
-      state.busy=false;render();
+      if(state.token&&state.photos.length){render();scrollToCard();return uploadAll('estimate_page').then(function(){state.busy=false;render();track('estimate_photos_uploaded',{count:state.photos.length-state.failed});});}
+      state.busy=false;render();scrollToCard();
     }).catch(function(){state.busy=false;state.error="We couldn't reach our system. Check your connection and try again, or call 330-353-8326.";render();});
   }
 
