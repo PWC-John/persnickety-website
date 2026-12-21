@@ -15,6 +15,17 @@
   var HEARD=[['google_organic','Google'],['google_ads','Google ad'],['facebook_instagram','Facebook / Instagram'],['nextdoor','Nextdoor'],['referral','A friend or neighbor'],['yard_sign','Yard sign'],['vehicle_signage','Our truck'],['door_to_door','We stopped by'],['other','Other']];
   var SIDES=[['front','Front'],['back','Back'],['left','Left side'],['right','Right side'],['other','Other']];
   var STEPS=['Address','Services','Photos','Contact'];
+  var HOMES=[['one_story','Ranch / 1 story'],['two_story','2 story'],['three_story','3 story'],['split_level','Split-level'],['townhouse_condo','Townhouse / condo'],['commercial','Business']];
+  var ICON={
+    one_story:'<path d="M4 22 L24 9 L44 22"/><rect x="8" y="21" width="32" height="15"/><rect x="13" y="25" width="6" height="5"/><rect x="29" y="25" width="6" height="5"/><path d="M22 36v-8h4v8"/>',
+    two_story:'<path d="M8 15 L24 4 L40 15"/><rect x="11" y="14" width="26" height="24"/><rect x="15" y="18" width="5" height="5"/><rect x="28" y="18" width="5" height="5"/><rect x="15" y="28" width="5" height="5"/><path d="M22 38v-8h4v8"/>',
+    three_story:'<path d="M10 10 L24 2 L38 10"/><rect x="13" y="9" width="22" height="30"/><rect x="16" y="12" width="5" height="4"/><rect x="27" y="12" width="5" height="4"/><rect x="16" y="20" width="5" height="4"/><rect x="27" y="20" width="5" height="4"/><path d="M22 39v-7h4v7"/>',
+    split_level:'<path d="M3 24 L13 17 L23 24"/><rect x="5" y="23" width="16" height="13"/><path d="M19 15 L31 7 L45 15"/><rect x="21" y="14" width="22" height="22"/><rect x="26" y="18" width="5" height="5"/><rect x="34" y="18" width="5" height="5"/><rect x="9" y="27" width="5" height="4"/><path d="M30 36v-7h4v7"/>',
+    townhouse_condo:'<path d="M3 16 L9 10 L15 16 L21 10 L27 16 L33 10 L39 16 L45 10"/><rect x="4" y="15" width="40" height="21"/><path d="M17 15v21M31 15v21"/><rect x="7" y="19" width="6" height="5"/><rect x="21" y="19" width="6" height="5"/><rect x="35" y="19" width="6" height="5"/>',
+    commercial:'<rect x="6" y="12" width="36" height="24"/><path d="M4 12h40l-3-6H7z"/><rect x="10" y="20" width="12" height="16"/><rect x="26" y="20" width="12" height="9"/>'
+  };
+  function homeIcon(k){return '<svg viewBox="0 0 48 40" width="48" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg>';}
+  function viewUrl(kind){var a=state.address;return API+'/imagery?kind='+kind+'&lat='+Number(a.lat).toFixed(6)+'&lng='+Number(a.lng).toFixed(6);}
   var CONFIRM="Thank you for requesting an estimate from Persnickety Window Cleaning. John will review your property details and contact you with your personalized estimate. If additional information is needed, we'll reach out.";
   var CALL='Please call or text 330-353-8326.';
   var startedAt=Date.now();
@@ -55,6 +66,13 @@
       '.pe-ac-list button span{font-size:13px;color:var(--muted,#687382)}.pe-ac-list li:last-child button{border-bottom:0}',
       '.pe-ac-note{font-size:12px;color:var(--muted,#687382);margin:4px 0 0}',
       '.pe-chips{display:flex;flex-wrap:wrap;gap:8px}',
+      '.pe-homes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
+      '.pe-home{display:grid;justify-items:center;gap:4px;padding:10px 4px;min-height:84px;border-radius:14px;border:1px solid #cfd5dd;background:#fff;color:var(--navy,#08192c);font:inherit;font-size:13px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '.pe-home[aria-pressed=true]{border-color:var(--gold,#cfa65a);box-shadow:0 0 0 2px var(--gold,#cfa65a) inset;background:#fffaf0}',
+      '.pe-views ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
+      '.pe-views li{display:grid;gap:3px;font-size:12px;color:var(--muted,#687382)}',
+      '.pe-views img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;background:#eef0f3}',
+      '@media(max-width:420px){.pe-homes{grid-template-columns:repeat(2,1fr)}}',
       '.pe-chip{min-height:46px;padding:9px 15px;border-radius:999px;border:1px solid #cfd5dd;background:#fff;color:var(--ink,#182231);font:inherit;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}',
       '.pe-chip[aria-pressed=true]{background:var(--navy,#08192c);border-color:var(--navy,#08192c);color:#fff}.pe-chip[aria-pressed=true]:before{content:"\\2713  ";color:var(--gold2,#efd18e);font-weight:800}',
       '.pe-btn{min-height:52px;padding:12px 22px;border-radius:999px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;border:1px solid transparent;-webkit-tap-highlight-color:transparent}',
@@ -82,9 +100,9 @@
   }
 
   /* ---------- state ---------- */
-  var state={step:0,clientId:uuid(),address:{line1:'',line2:'',city:'',state:'OH',zip:'',lat:null,lng:null},services:[],notes:'',contact:{name:'',phone:'',email:'',preferred:'',timeframe:'',heard:'',sms:false},photos:[],busy:false,token:null,failed:0,error:'',restored:false};
-  function saveDraft(){try{if(state.step>=4) return;localStorage.setItem(DRAFT_KEY,JSON.stringify({t:Date.now(),step:Math.min(state.step,3),clientId:state.clientId,address:state.address,services:state.services,notes:state.notes,contact:state.contact}));}catch(e){}}
-  function loadDraft(){try{var d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!d||Date.now()-d.t>7*864e5) return;state.step=d.step||0;state.clientId=d.clientId||state.clientId;state.address=Object.assign(state.address,d.address||{});state.services=d.services||[];state.notes=d.notes||'';state.contact=Object.assign(state.contact,d.contact||{});state.restored=true;}catch(e){}}
+  var state={step:0,clientId:uuid(),address:{line1:'',line2:'',city:'',state:'OH',zip:'',lat:null,lng:null},homeType:'',services:[],notes:'',contact:{name:'',phone:'',email:'',preferred:'',timeframe:'',heard:'',sms:false},photos:[],busy:false,token:null,failed:0,error:'',restored:false};
+  function saveDraft(){try{if(state.step>=4) return;localStorage.setItem(DRAFT_KEY,JSON.stringify({t:Date.now(),step:Math.min(state.step,3),clientId:state.clientId,address:state.address,homeType:state.homeType,services:state.services,notes:state.notes,contact:state.contact}));}catch(e){}}
+  function loadDraft(){try{var d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!d||Date.now()-d.t>7*864e5) return;state.step=d.step||0;state.clientId=d.clientId||state.clientId;state.address=Object.assign(state.address,d.address||{});state.services=d.services||[];state.homeType=d.homeType||'';state.notes=d.notes||'';state.contact=Object.assign(state.contact,d.contact||{});state.restored=true;}catch(e){}}
   function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
 
   var root, acSession=uuid(), acTimer=null;
@@ -118,9 +136,9 @@
       html+='<div class="pe-card"><h3>Where is the property?'+(isTest?'<span class="pe-test">Test</span>':'')+'</h3><p class="pe-sub">Start typing the address and pick it from the list.</p>'+
         '<div class="pe-ac"><label class="pe-field">Search address<input name="search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="123 Main St, Akron" aria-autocomplete="list"></label><ul class="pe-ac-list" hidden></ul></div>'+
         '<div class="pe-grid">'+field('Street','line1',state.address.line1,'autocomplete="address-line1"','pe-wide')+field('Apt, suite or unit (optional)','line2',state.address.line2,'autocomplete="address-line2"','pe-wide')+
-        field('City','city',state.address.city,'autocomplete="address-level2"')+field('State','state',state.address.state,'maxlength="2" autocomplete="address-level1" autocapitalize="characters"')+field('ZIP','zip',state.address.zip,'inputmode="numeric" autocomplete="postal-code" maxlength="10"')+'</div></div>';
+        field('City','city',state.address.city,'autocomplete="address-level2"')+field('State','state',state.address.state,'maxlength="2" autocomplete="address-level1" autocapitalize="characters"')+field('ZIP','zip',state.address.zip,'inputmode="numeric" autocomplete="postal-code" maxlength="10"')+'</div>'+(state.address.lat!=null&&state.address.lng!=null?'<div class="pe-views"><p class="pe-sub" style="margin:0">Is this the right home?</p><ul>'+[['street','Front'],['aerial','From above'],['wide','Neighborhood']].map(function(v){return '<li><img src="'+viewUrl(v[0])+'" alt="'+v[1]+' view" loading="lazy" onerror="this.parentNode.style.display=\'none\'"><span>'+v[1]+'</span></li>';}).join('')+'</ul></div>':'')+'</div>';
     }else if(s===1){
-      html+='<div class="pe-card"><h3>What would you like cleaned?</h3><p class="pe-sub">Pick all that apply. No need to count windows.</p><div class="pe-chips" role="group" aria-label="Services">'+
+      html+='<div class="pe-card"><h3>What kind of home is it?</h3><p class="pe-sub">Pick the one that looks most like yours.</p><div class="pe-homes" role="group" aria-label="Home type">'+HOMES.map(function(o){return '<button type="button" class="pe-home" data-home="'+o[0]+'" aria-pressed="'+(state.homeType===o[0])+'">'+homeIcon(o[0])+'<span>'+o[1]+'</span></button>';}).join('')+'</div></div><div class="pe-card" style="margin-top:12px"><h3>What would you like cleaned?</h3><p class="pe-sub">Pick all that apply. No need to count windows.</p><div class="pe-chips" role="group" aria-label="Services">'+
         SERVICES.map(function(o){return '<button type="button" class="pe-chip" data-svc="'+o[0]+'" aria-pressed="'+(state.services.indexOf(o[0])>=0)+'">'+o[1]+'</button>';}).join('')+'</div>'+
         '<label class="pe-field">Anything we should know? (optional)<textarea name="notes" maxlength="1000" rows="3" placeholder="Hard-to-reach windows, gates, pets, best time to come\u2026">'+esc(state.notes)+'</textarea></label></div>';
     }else if(s===2){
@@ -176,6 +194,7 @@
   function validate(){
     var a=state.address;
     if(state.step===0&&!(a.line1&&a.city&&/^[A-Z]{2}$/.test(a.state)&&/^\d{5}(-\d{4})?$/.test(a.zip))) return 'Enter the street, city, state and ZIP.';
+    if(state.step===1&&!state.homeType) return 'Pick the kind of home.';
     if(state.step===1&&!state.services.length) return 'Pick at least one service.';
     return '';
   }
@@ -242,7 +261,7 @@
     var payload={client_request_id:state.clientId,elapsed_ms:Date.now()-startedAt,test:isTest,source_page:'/free-estimate/',
       name:c.name,phone:c.phone,email:c.email,preferred_contact:c.preferred||null,timeframe:c.timeframe||null,lead_source:c.heard||undefined,sms_consent:c.sms,company:hp?hp.value:'',
       address_line_1:state.address.line1,address_line_2:state.address.line2||null,city:state.address.city,state:state.address.state,postal_code:state.address.zip,latitude:state.address.lat,longitude:state.address.lng,
-      services:state.services,notes:state.notes,landing_page:at.landing_page,referrer:at.referrer,utm_source:at.utm_source,utm_medium:at.utm_medium,utm_campaign:at.utm_campaign,utm_term:at.utm_term,utm_content:at.utm_content};
+      home_type:state.homeType||null,services:state.services,notes:state.notes,landing_page:at.landing_page,referrer:at.referrer,utm_source:at.utm_source,utm_medium:at.utm_medium,utm_campaign:at.utm_campaign,utm_term:at.utm_term,utm_content:at.utm_content};
     fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok&&j.ok,j:j};});}).then(function(res){
       if(!res.ok){state.busy=false;state.error=(res.j&&res.j.error)||('Something went wrong. '+CALL);render();return;}
       state.token=res.j.token||null;clearDraft();
@@ -260,13 +279,14 @@
       var act=t.getAttribute('data-act');
       if(t.hasAttribute('data-svc')){var k=t.getAttribute('data-svc');readInputs();var ix=state.services.indexOf(k);if(ix>=0) state.services.splice(ix,1);else state.services.push(k);t.setAttribute('aria-pressed',String(ix<0));saveDraft();return;}
       if(t.hasAttribute('data-place')){choosePlace(t.getAttribute('data-place'));return;}
+      if(t.hasAttribute('data-home')){readInputs();state.homeType=t.getAttribute('data-home');Array.prototype.forEach.call(root.querySelectorAll('[data-home]'),function(b){b.setAttribute('aria-pressed',String(b===t));});saveDraft();return;}
       if(t.hasAttribute('data-remove')){var r=+t.getAttribute('data-remove');var p=state.photos[r];if(p&&p.url) try{URL.revokeObjectURL(p.url);}catch(er){}state.photos.splice(r,1);render();return;}
       if(act==='camera'||act==='library'){var f=root.querySelector('[data-file="'+act+'"]');if(f) f.click();return;}
       if(act==='next'){readInputs();var err=validate();if(err){state.error=err;render();return;}go(state.step+1);return;}
       if(act==='back'){readInputs();go(Math.max(0,state.step-1));return;}
       if(act==='submit'){submit();return;}
       if(act==='retry'){state.busy=true;render();uploadAll('estimate_page').then(function(){state.busy=false;render();});return;}
-      if(act==='reset'){clearDraft();state.restored=false;state.step=0;state.address={line1:'',line2:'',city:'',state:'OH',zip:'',lat:null,lng:null};state.services=[];state.notes='';state.contact={name:'',phone:'',email:'',preferred:'',timeframe:'',heard:'',sms:false};render();return;}
+      if(act==='reset'){clearDraft();state.restored=false;state.step=0;state.address={line1:'',line2:'',city:'',state:'OH',zip:'',lat:null,lng:null};state.homeType='';state.services=[];state.notes='';state.contact={name:'',phone:'',email:'',preferred:'',timeframe:'',heard:'',sms:false};render();return;}
       if(act==='send'){state.busy=true;state.result='';render();uploadAll('photo_link').then(function(failed){state.busy=false;state.result=failed?failed+" photo"+(failed===1?"":"s")+" didn't upload. Tap Send again to retry.":'Thank you! John will see your photos with your estimate request.';if(!failed) state.room=Math.max(0,state.room-state.photos.length);render();});return;}
     });
     root.addEventListener('change',function(e){
