@@ -198,7 +198,13 @@
     if(state.step===1&&!state.services.length) return 'Pick at least one service.';
     return '';
   }
-  function scrollToCard(){requestAnimationFrame(function(){var el=root||document.getElementById('estimate-request');if(!el)return;var hdr=document.querySelector('header');var off=(hdr&&getComputedStyle(hdr).position.match(/fixed|sticky/)?hdr.getBoundingClientRect().height:0)+12;var t=el.getBoundingClientRect().top;if(t<off||t>window.innerHeight*0.5){window.scrollTo({top:Math.max(0,t+window.pageYOffset-off),behavior:'smooth'});}});}
+  function scrollToCard(){
+    // iPhone: close the keyboard first, then scroll once now and again after the keyboard has finished closing.
+    try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
+    function place(smooth){var el=root||document.getElementById('estimate-request');if(!el)return;var hdr=document.querySelector('header');var off=(hdr&&/fixed|sticky/.test(getComputedStyle(hdr).position)?hdr.getBoundingClientRect().height:0)+12;var t=el.getBoundingClientRect().top;if(t<off-2||t>window.innerHeight*0.5){window.scrollTo({top:Math.max(0,t+window.pageYOffset-off),behavior:smooth?'smooth':'auto'});}}
+    requestAnimationFrame(function(){place(true);});
+    setTimeout(function(){place(false);},450);
+  }
   function go(step){state.step=step;state.error='';render();saveDraft();track('estimate_step',{step_name:STEPS[step]||'done',step_number:step+1});scrollToCard();}
 
   /* ---------- address search (server-side Google key) ---------- */
