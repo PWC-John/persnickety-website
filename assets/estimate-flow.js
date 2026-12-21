@@ -1,7 +1,7 @@
 /* Persnickety free estimate flow (Dec 2026). One form for the whole site:
    /free-estimate/            -> 4 steps: address, services, optional photos, contact
    /free-estimate/photos/?t=  -> add photos later to an existing request
-   Requests go to Howard (owner's system); nothing is booked or priced automatically. */
+   Requests go to the owner.s scheduling system; nothing is booked or priced automatically. */
 (function(){
   var API='https://persnickety-os.john-winter.workers.dev/api/intake/estimate';
   var path=window.location.pathname.replace(/\/+$/,'');
